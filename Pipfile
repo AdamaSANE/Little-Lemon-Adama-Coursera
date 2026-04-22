@@ -1,0 +1,15 @@
+[[source]]
+name = "pypi"
+url = "https://pypi.org/simple"
+verify_ssl = true
+
+[packages]
+django = "~=4.2"
+djangorestframework = "~=3.15"
+djoser = "~=2.2"
+mysqlclient = "*"
+
+[dev-packages]
+
+[requires]
+python_version = "3.11"

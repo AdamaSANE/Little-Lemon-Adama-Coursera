@@ -1,0 +1,2 @@
+Superuser: a creer via migrate/runserver
+Autres utilisateurs: a creer via admin ou Djoser

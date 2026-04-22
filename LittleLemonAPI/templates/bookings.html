@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Little Lemon Reservations</title>
+    <style>
+      body {
+        margin: 0;
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        background: #fffaf0;
+        color: #2b2b2b;
+      }
+      .wrap {
+        max-width: 760px;
+        margin: 40px auto;
+        padding: 24px;
+        background: #ffffff;
+        border: 1px solid #f0d9a7;
+        border-radius: 14px;
+        box-shadow: 0 10px 24px rgba(0, 0, 0, 0.08);
+      }
+      h1 {
+        margin-top: 0;
+        color: #495e57;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 12px;
+      }
+      label {
+        font-weight: 600;
+        display: block;
+        margin-bottom: 6px;
+      }
+      input,
+      select,
+      button {
+        width: 100%;
+        padding: 10px;
+        border-radius: 8px;
+        border: 1px solid #c9c9c9;
+        font-size: 14px;
+        box-sizing: border-box;
+      }
+      button {
+        border: 0;
+        background: #f4ce14;
+        color: #222;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      button:hover {
+        filter: brightness(0.95);
+      }
+      .list {
+        margin-top: 18px;
+        padding: 12px;
+        border-radius: 10px;
+        background: #f8f8f8;
+        min-height: 60px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <h1>Réservations Little Lemon</h1>
+
+      <form id="booking-form" class="grid">
+        <div>
+          <label for="first_name">Prénom</label>
+          <input id="first_name" type="text" placeholder="Ex: Sara" required />
+        </div>
+
+        <div>
+          <label for="reservation_date">Date</label>
+          <input id="reservation_date" type="date" required />
+        </div>
+
+        <div>
+          <label for="reservation_slot">Heure</label>
+          <select id="reservation_slot" required></select>
+        </div>
+
+        <button type="submit">Réserver maintenant</button>
+      </form>
+
+      <div id="bookings" class="list"></div>
+    </div>
+
+    <script>
+      const bookingsEl = document.getElementById("bookings");
+      const formEl = document.getElementById("booking-form");
+      const dateEl = document.getElementById("reservation_date");
+      const slotEl = document.getElementById("reservation_slot");
+
+      function formatTime(slot) {
+        const hour = parseInt(slot, 10);
+        const suffix = hour >= 12 ? "PM" : "AM";
+        const normalized = hour > 12 ? hour - 12 : hour;
+        return `${normalized}:00 ${suffix}`;
+      }
+
+      function setTodayDate() {
+        const today = new Date();
+        const yyyy = today.getFullYear();
+        const mm = String(today.getMonth() + 1).padStart(2, "0");
+        const dd = String(today.getDate()).padStart(2, "0");
+        dateEl.value = `${yyyy}-${mm}-${dd}`;
+      }
+
+      async function getBookings() {
+        const selectedDate = dateEl.value;
+        const response = await fetch(`/api/bookings?date=${selectedDate}`);
+        const data = await response.json();
+
+        let bookings = "";
+        const reserved_slots = [];
+
+        for (const item of data) {
+          console.log(item.fields);
+          reserved_slots.push(item.fields.reservation_slot);
+          bookings += `<p>${item.fields.first_name} - ${formatTime(item.fields.reservation_slot)}</p>`;
+        }
+
+        bookingsEl.innerHTML =
+          bookings || "<p>Aucune réservation pour cette date.</p>";
+
+        let slot_options = '<option value="0" disabled>Select time</option>';
+        for (let i = 10; i < 20; i++) {
+          const label = formatTime(i);
+          if (reserved_slots.includes(i)) {
+            slot_options += `<option value=${i} disabled>${label}</option>`;
+          } else {
+            slot_options += `<option value=${i}>${label}</option>`;
+          }
+        }
+        slotEl.innerHTML = slot_options;
+        slotEl.value = "0";
+      }
+
+      dateEl.addEventListener("change", function () {
+        getBookings();
+      });
+
+      formEl.addEventListener("submit", async function (e) {
+        e.preventDefault();
+        const payload = {
+          first_name: document.getElementById("first_name").value,
+          reservation_date: dateEl.value,
+          reservation_slot: parseInt(slotEl.value, 10),
+        };
+
+        const response = await fetch("/api/bookings", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+
+        const txt = await response.text();
+        if (txt.includes('"error":1')) {
+          alert("Ce créneau est déjà réservé.");
+        }
+        await getBookings();
+        formEl.reset();
+        dateEl.value = payload.reservation_date;
+      });
+
+      setTodayDate();
+      getBookings();
+    </script>
+  </body>
+</html>
